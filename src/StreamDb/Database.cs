@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using JetBrains.Annotations;
 using StreamDb.Internal.Core;
 using StreamDb.Internal.DbStructure;
 
@@ -25,8 +24,8 @@ namespace StreamDb
     /// </remarks>
     public class Database : IDisposable
     {
-        [NotNull]   private readonly Stream       _fs;
-        [NotNull]   private readonly IDatabaseBackend    _pages;
+        private readonly      Stream           _fs;
+        private readonly IDatabaseBackend _pages;
 
         private Database(Stream fs)
         {
@@ -61,7 +60,7 @@ namespace StreamDb
         /// </summary>
         public void Dispose() { Flush(); _fs.Dispose(); }
 
-        [NotNull]private readonly object _pathWriteLock = new object();
+        private readonly object _pathWriteLock = new();
 
         /// <summary>
         /// Write a document to the given path. If an existing document uses this path, it will be deleted.
@@ -136,7 +135,6 @@ namespace StreamDb
         /// </summary>
         /// <param name="documentId">A document stored in the database</param>
         /// <returns>Enumeration of paths. This may not be multi-enumerable</returns>
-        [NotNull, ItemNotNull]
         public IEnumerable<string> ListPaths(Guid documentId)
         {
             return _pages.ListPathsForDocument(documentId);
@@ -182,7 +180,6 @@ namespace StreamDb
         /// Given the start of a path string, returns all matching paths that have a document bound to them
         /// </summary>
         /// <param name="pathPrefix">Start of a path string</param>
-        [NotNull, ItemNotNull]
         public IEnumerable<string> Search(string pathPrefix)
         {
             return _pages.SearchPaths(pathPrefix);

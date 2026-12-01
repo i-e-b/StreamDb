@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using JetBrains.Annotations;
 using StreamDb.Internal.Support;
 
 namespace StreamDb.Internal.DbStructure
@@ -49,39 +48,35 @@ namespace StreamDb.Internal.DbStructure
 
             */
             
+        // ReSharper disable InconsistentNaming
         private const int CRC_HASH = 0;
         private const int DATA_LEN = 4;
         private const int PREV_LNK = 8;
         private const int PAGE_DATA = 12;
-            
+        // ReSharper restore InconsistentNaming
+
         /// <summary>
         /// Previous page in the document's page chain ( -1 if this is the start )
         /// </summary>
         public int PrevPageId {
-            get {
-                return ReadInt32(PREV_LNK);
-            }
-            set { WriteInt32(PREV_LNK, value); }
+            get => ReadInt32(PREV_LNK);
+            set => WriteInt32(PREV_LNK, value);
         }
         
         /// <summary>
         /// CRC of the entire page (including headers).
         /// </summary>
         public uint CrcHash { 
-            get {
-                return (uint) ReadInt32(CRC_HASH);
-            }
-            set { WriteInt32(CRC_HASH, (int)value); }
+            get => (uint) ReadInt32(CRC_HASH);
+            set => WriteInt32(CRC_HASH, (int)value);
         }
         
         /// <summary>
         /// Length of data used inside this page
         /// </summary>
         public uint DataLength { 
-            get {
-                return (uint) ReadInt32(DATA_LEN);
-            }
-            set { WriteInt32(DATA_LEN, (int)value); }
+            get => (uint) ReadInt32(DATA_LEN);
+            set => WriteInt32(DATA_LEN, (int)value);
         }
 
         /// <summary>
@@ -89,7 +84,7 @@ namespace StreamDb.Internal.DbStructure
         /// </summary>
         public int PageId { get; set; }
 
-        [NotNull] private readonly byte[] _data;
+        private readonly byte[] _data;
 
         /// <summary>
         /// Create a new basic page
@@ -110,7 +105,8 @@ namespace StreamDb.Internal.DbStructure
             if (source == null) throw new Exception("Page source was null");
             var available = source.Length - source.Position;
             if (available < PageRawSize) throw new Exception($"Page source is not large enough to load a page. Expected at least{PageRawSize}, got {available}");
-            source.Read(_data, 0, PageRawSize);
+            var actual = source.Read(_data, 0, PageRawSize);
+            if (actual != PageRawSize) throw new Exception($"Page source was truncated. Expected at least{PageRawSize}, got {actual}");
         }
 
         
@@ -160,7 +156,6 @@ namespace StreamDb.Internal.DbStructure
         /// <param name="length">number of bytes to copy</param>
         public void Write(byte[] input, int inputOffset, int pageOffset, int length)
         {
-            if (input == null) return;
             if (inputOffset + length > input.Length) throw new Exception("Page Write exceeds input size");
             if (pageOffset + length > PageDataCapacity) throw new Exception("Page Write exceeds page size");
 
@@ -181,7 +176,6 @@ namespace StreamDb.Internal.DbStructure
         /// <param name="length">number of bytes to copy</param>
         public void Write(Stream input, int pageOffset, long length)
         {
-            if (input == null) return;
             if (pageOffset + length > PageDataCapacity) throw new Exception("Page Write exceeds page size");
 
             var actual = input.Read(_data, PAGE_DATA+pageOffset, (int)length);
@@ -199,7 +193,6 @@ namespace StreamDb.Internal.DbStructure
         /// <param name="length">number of bytes to copy</param>
         public void Read(byte[] buffer, int bufferOffset, int pageOffset, int length)
         {
-            if (buffer == null) return;
             if (bufferOffset + length > buffer.Length) throw new Exception("Page Read exceeds buffer size");
             if (pageOffset + length > PageDataCapacity) throw new Exception("Page Read exceeds page size");
 
@@ -261,7 +254,7 @@ namespace StreamDb.Internal.DbStructure
         /// <summary>
         /// Get stream interface over the page body
         /// </summary>
-        [NotNull]public Stream BodyStream()
+        public Stream BodyStream()
         {
             return new SimplePageStreamWrapper(this);
         }
@@ -272,7 +265,7 @@ namespace StreamDb.Internal.DbStructure
         /// </summary>
         public class SimplePageStreamWrapper : Stream
         {
-            [NotNull] private readonly BasicPage _src;
+            private readonly BasicPage _src;
 
             /// <summary>
             /// Create a stream wrapper over a basic page
@@ -282,13 +275,13 @@ namespace StreamDb.Internal.DbStructure
             public SimplePageStreamWrapper(BasicPage src)
             {
                 _src = src ?? throw new Exception("Page stream wrapper must not be created with a null page");
+                // ReSharper disable once VirtualMemberCallInConstructor
                 Position = 0;
             }
 
             /// <inheritdoc />
             public override int Read(byte[] buffer, int offset, int count)
             {
-                if (buffer == null) return 0;
                 var pos = Position;
                 var max = (int)Math.Min(Length - pos, count);
                 for (int i = 0; i < max; i++)

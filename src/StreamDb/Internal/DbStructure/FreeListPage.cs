@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using JetBrains.Annotations;
 using StreamDb.Internal.Support;
 
 namespace StreamDb.Internal.DbStructure
@@ -27,7 +26,7 @@ namespace StreamDb.Internal.DbStructure
     /// </remarks>
     public class FreeListPage: IStreamSerialisable
     {
-        [NotNull]private readonly int[] _entries;
+        private readonly int[] _entries;
         
         /// <summary>
         /// Capacity of a single page in `int`s
@@ -84,9 +83,9 @@ namespace StreamDb.Internal.DbStructure
         {
             var ms = new MemoryStream(Capacity * sizeof(int));
             var w = new BinaryWriter(ms);
-            for (int i = 0; i < _entries.Length; i++)
+            foreach (var t in _entries)
             {
-                w.Write(_entries[i]);
+                w.Write(t);
             }
             ms.Seek(0, SeekOrigin.Begin);
             return ms;
@@ -95,7 +94,6 @@ namespace StreamDb.Internal.DbStructure
         /// <inheritdoc />
         public void Defrost(Stream source)
         {
-            if (source == null) return;
             var r = new BinaryReader(source);
             for (int i = 0; i < _entries.Length; i++)
             {

@@ -2,12 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Search
 {
     /// <summary>
-    /// A suffixtree build and query class.
+    /// A suffix tree build and query class.
     /// </summary>
     /// <remarks>Uses Ukkonen's algorithm and a byte-wise decomposition internally</remarks>
     public class SuffixTree
@@ -26,8 +25,8 @@ namespace StreamDb.Internal.Search
         readonly int _root;
         int _pos, _needSLink, _remainder, _activeNode, _activeEdge, _activeLength;
 
-        [NotNull, ItemNotNull] readonly List<SuffixNode> _tree;
-        [NotNull] readonly List<int> _text; // actually stores bytes, but extended to allow special markers
+        readonly    List<SuffixNode> _tree;
+        readonly List<int>        _text; // actually stores bytes, but extended to allow special markers
 
         /// <summary>
         /// Create a new empty suffix tree. Use `Extend` and `Terminate` to populate before querying
@@ -75,7 +74,7 @@ namespace StreamDb.Internal.Search
         /// Returns true if the pattern exists at least once in the source.
         /// Search is ordinal (case sensitive and unicode representation sensitive)
         /// </summary>
-        public bool Contains(string pattern) { return Contains(Encoding.UTF8?.GetBytes(pattern)); }
+        public bool Contains(string pattern) { return Contains(Encoding.UTF8.GetBytes(pattern)); }
 
         
         /// <summary>
@@ -84,14 +83,14 @@ namespace StreamDb.Internal.Search
         /// If an empty pattern is given, an empty set is returned (technically, it should give every position in the string). 
         /// Search is ordinal (case sensitive and unicode representation sensitive)
         /// </summary>
-        [NotNull] public IEnumerable<int> FindAll(string pattern) { return FindAll(Encoding.UTF8?.GetBytes(pattern)); }
+        public IEnumerable<int> FindAll(string pattern) { return FindAll(Encoding.UTF8.GetBytes(pattern)); }
 
         /// <summary>
         /// List all positions in the source where the pattern is found.
         /// Returns empty if the pattern is not found.
         /// If an empty pattern is given, an empty set is returned (technically, it should give every position in the string). 
         /// </summary>
-        [NotNull] public IEnumerable<int> FindAll(byte[]? pattern)
+        public IEnumerable<int> FindAll(byte[]? pattern)
         {
             if (pattern == null || pattern.Length < 1) yield break;
 
@@ -112,7 +111,6 @@ namespace StreamDb.Internal.Search
         /// </summary>
         public void Extend(string text)
         {
-            if (text == null) return;
             foreach (var c in text) { ExtendOne(c); }
         }
         
@@ -121,7 +119,6 @@ namespace StreamDb.Internal.Search
         /// </summary>
         public void Extend(byte[] data)
         {
-            if (data == null) return;
             foreach (var c in data) { ExtendOne(c); }
         }
 
@@ -145,7 +142,6 @@ namespace StreamDb.Internal.Search
         }
 
 
-        [NotNull]
         private IEnumerable<int> FindLeafsRec(int nodeIdx, int pathLength)
         {
             var node = _tree[nodeIdx];
@@ -168,7 +164,7 @@ namespace StreamDb.Internal.Search
 
         }
 
-        private void DescribeNodeRecursive([NotNull]StringBuilder sb, int idx, int depth)
+        private void DescribeNodeRecursive(StringBuilder sb, int idx, int depth)
         {
             var node = _tree[idx];
             sb.Append(DescribeData(NodeEdgeData(node)));
@@ -198,23 +194,22 @@ namespace StreamDb.Internal.Search
 
         private string DescribeData(int[] data)
         {
-            if (data == null) return "<null>";
             var sb = new StringBuilder();
-            for (int i = 0; i < data.Length; i++)
+            foreach (var t in data)
             {
-                if (data[i] >= 32 && data[i] < 127) sb.Append((char)data[i]);
-                else sb.Append(data[i].ToString("X"));
+                if (t is >= 32 and < 127) sb.Append((char)t);
+                else sb.Append(t.ToString("X"));
             }
             return sb.ToString();
         }
 
-        private int EdgeLength([NotNull]SuffixNode node) {
+        private int EdgeLength(SuffixNode node) {
             var stop = Math.Min(node.End, _text.Count);
             if (node.Start == stop) return 1;
             return stop - node.Start;
         }
 
-        [NotNull]private int[] NodeEdgeData([NotNull]SuffixNode node)
+        private int[] NodeEdgeData(SuffixNode node)
         {
             var stop = Math.Min(node.End, _text.Count);
             if (node.Start == stop) return new int[0];
@@ -234,7 +229,6 @@ namespace StreamDb.Internal.Search
         private int FindNodeIndex(byte[] pattern, out int remains)
         {
             remains = 0;
-            if (pattern == null) return -1;
             if (pattern.Length < 1) return 0;
 
             var strIdx = 0;
@@ -352,13 +346,8 @@ namespace StreamDb.Internal.Search
             public int Start;
             public int End;
             public int SuffixLink;
-            [NotNull]public readonly Map<int,int> Next;
 
-            public SuffixNode()
-            {
-                // This could be <int,int>, and use -1 as the special termination marker?
-                Next = new Map<int, int>();
-            }
+            public readonly Map<int,int> Next = new();
 
             public int EdgeLength(int position) => Math.Min(End, position + 1) - Start;
             public bool IsLeaf() => Next.IsEmpty();

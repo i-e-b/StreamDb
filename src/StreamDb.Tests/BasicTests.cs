@@ -4,6 +4,7 @@ using System.Linq;
 using NUnit.Framework;
 using StreamDb.Internal.DbStructure;
 using StreamDb.Tests.Helpers;
+#pragma warning disable CS8602 // Dereference of a possibly null reference.
 
 // ReSharper disable PossibleNullReferenceException
 

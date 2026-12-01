@@ -6,14 +6,15 @@ namespace StreamDb.Internal.Support
     /// <summary>
     /// Monotonic counter in a single byte
     /// </summary>
-    public struct MonotonicByte :  IStreamSerialisable {
+    public struct MonotonicByte :  IStreamSerialisable, IEquatable<MonotonicByte>
+    {
 
         private byte _value;
 
         /// <summary>
         /// Current counter value
         /// </summary>
-        public int Value { get { return _value; } }
+        public int Value => _value;
 
         /// <summary> Start a new counter with a given value </summary>
         public MonotonicByte(int value) { unchecked { _value = (byte)value; } }
@@ -48,7 +49,7 @@ namespace StreamDb.Internal.Support
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
         /// <inheritdoc />
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return (obj is MonotonicByte other) && (CompareTo(this, other) == 0);
         }

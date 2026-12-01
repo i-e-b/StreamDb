@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Support
 {
@@ -8,8 +7,8 @@ namespace StreamDb.Internal.Support
     /// A pair of versioned page links, and calls to read and update them
     /// </summary>
     public class VersionedLink : IStreamSerialisable {
-        [NotNull] private PageLink _linkA;
-        [NotNull] private PageLink _linkB;
+        private    PageLink _linkA;
+        private PageLink _linkB;
 
         /// <summary>
         /// Create a new versioned link
@@ -26,7 +25,7 @@ namespace StreamDb.Internal.Support
         public const int ByteSize = 10;
 
         // Clumsy lock. Need to integrate read/write and update to improve
-        [NotNull]private readonly object _lock = new object();
+        private readonly object _lock = new();
 
         /// <summary>
         /// Try to get a link version. Returns false if the version is not set.
@@ -114,7 +113,7 @@ namespace StreamDb.Internal.Support
             }
         }
 
-        private void WriteLink([NotNull]BinaryWriter w, PageLink link)
+        private void WriteLink(BinaryWriter w, PageLink? link)
         {
             if (link != null)
             {

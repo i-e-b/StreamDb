@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using JetBrains.Annotations;
 using StreamDb.Internal.Search;
 
 namespace StreamDb.Internal.Support
@@ -76,18 +75,18 @@ namespace StreamDb.Internal.Support
         /// This is the core list used for storage, and produces indexes.
         /// This is the only data that is serialised.
         /// </summary>
-        [NotNull, ItemNotNull]private readonly List<RtNode> _store;
+        private readonly List<RtNode> _store;
 
         /// <summary>
         /// (Parent Index -> Char Value -> Child Index);
         /// This is the 'forward pointing cache' we use during construction and querying
         /// </summary>
-        [NotNull]private readonly Map<int, Map<char, int>> _fwdCache;
+        private readonly Map<int, Map<char, int>> _fwdCache;
 
         /// <summary>
         /// Node-to-Path mapping, for reverse look-ups. Values are entries in the `_store` list, at the end of the path.
         /// </summary>
-        [NotNull]private readonly Dictionary<TValue, HashSet<int>> _valueCache;
+        private readonly Dictionary<TValue, HashSet<int>> _valueCache;
 
         /// <summary>
         /// Create a new trie instance
@@ -143,7 +142,7 @@ namespace StreamDb.Internal.Support
         public TValue? Get(string path)
         {
             if (string.IsNullOrEmpty(path)) throw new Exception("Path must not be null or empty");
-            if (!TryFindNodeIndex(path, out var currentNode)) return default;
+            if (!TryFindNodeIndex(path, out var currentNode)) return null;
             if (_store[currentNode] == null) throw new Exception("Internal logic error in ReverseTrie.Get()");
             return _store[currentNode]!.Data;
         }
@@ -151,7 +150,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// Return all known paths that start with the given prefix and contain a value
         /// </summary>
-        [NotNull]public IEnumerable<string> Search(string prefix)
+        public IEnumerable<string> Search(string prefix)
         {
             if (prefix == null) throw new Exception("Prefix must not be null");
             if (!TryFindNodeIndex(prefix, out var currentNode)) yield break;
@@ -159,10 +158,12 @@ namespace StreamDb.Internal.Support
             var allKeys = _fwdCache[currentNode]?.Keys().ToArray();
             if (allKeys == null) yield break;
 
+            var node = _fwdCache[currentNode]!;
+
             // now recurse down all paths from here
-            foreach (var nextChar in _fwdCache[currentNode].Keys())
+            foreach (var nextChar in node.Keys())
             {
-                var child = _fwdCache[currentNode][nextChar];
+                var child = node[nextChar];
                 foreach (var str in RecursiveSearch(child)) {
                     yield return str;
                 }
@@ -172,7 +173,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// List all paths currently bound to the given value
         /// </summary>
-        [NotNull]public IEnumerable<string> GetPathsForEntry(TValue? value) {
+        public IEnumerable<string> GetPathsForEntry(TValue? value) {
             if (value == null) yield break;
             if (!_valueCache.ContainsKey(value) || _valueCache[value] == null) yield break;
 
@@ -191,7 +192,7 @@ namespace StreamDb.Internal.Support
             if (!TryFindNodeIndex(exactPath, out var currentNode)) return;
             if (_store[currentNode] == null) throw new Exception("Internal logic error in ReverseTrie.Delete()");
             var old = _store[currentNode]!.Data;
-            _store[currentNode]!.Data = default;
+            _store[currentNode]!.Data = null;
 
             if (old != null && _valueCache.ContainsKey(old) && _valueCache[old] != null) {
                 _valueCache[old]!.Remove(currentNode);
@@ -312,13 +313,13 @@ namespace StreamDb.Internal.Support
         }
 
 
-        private void AddToValueCache(int newIdx, [NotNull]TValue data)
+        private void AddToValueCache(int newIdx, TValue data)
         {
             if (!_valueCache.ContainsKey(data)) { _valueCache.Add(data, new HashSet<int>()); }
             _valueCache[data]?.Add(newIdx);
         }
 
-        [NotNull, ItemNotNull]private IEnumerable<string> RecursiveSearch(int nodeIdx)
+        private IEnumerable<string> RecursiveSearch(int nodeIdx)
         {
             var node = _store[nodeIdx];
             if (node?.Data != null) {
@@ -330,14 +331,14 @@ namespace StreamDb.Internal.Support
 
             foreach (var nextChar in keys)
             {
-                var child = _fwdCache[nodeIdx][nextChar];
+                var child = _fwdCache[nodeIdx]![nextChar];
                 foreach (var str in RecursiveSearch(child)) {
                     yield return str;
                 }
             }    
         }
 
-        [NotNull]private string TraceNodePath(int nodeIdx)
+        private string TraceNodePath(int nodeIdx)
         {
             // Trace from the node back to root, build a string
             var stack = new Stack<char>();
@@ -351,7 +352,7 @@ namespace StreamDb.Internal.Support
             return sb.ToString();
         }
 
-        private bool TryFindNodeIndex([NotNull]string path, out int currentNode)
+        private bool TryFindNodeIndex(string path, out int currentNode)
         {
             var q = new Queue<char>(path);
             currentNode = 0;
@@ -390,7 +391,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// Read a value previously written with `EncodeValue`
         /// </summary>
-        private static bool TryDecodeValue([NotNull]BitwiseStreamWrapper src, out uint value)
+        private static bool TryDecodeValue(BitwiseStreamWrapper src, out uint value)
         {
             value = 0;
             var ok = src.TryReadBit_RO(out var b);
@@ -424,7 +425,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// Compact number encoding that maintains byte alignment
         /// </summary>
-        private static void EncodeValue(uint value, [NotNull]BitwiseStreamWrapper dest)
+        private static void EncodeValue(uint value, BitwiseStreamWrapper dest)
         {
             if (value < 127) { // one byte (7 bits data)
                 dest.WriteBit(0);

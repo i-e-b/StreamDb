@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Core
 {
@@ -10,7 +9,7 @@ namespace StreamDb.Internal.Core
     /// </summary>
     internal class PageStorageBackend : IDatabaseBackend
     {
-        [NotNull]private readonly PageStorage _core;
+        private readonly PageStorage _core;
 
         public PageStorageBackend(Stream fs) {
             if (fs == null) throw new Exception("Storage stream must not be null");

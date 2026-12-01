@@ -1,6 +1,4 @@
-﻿using JetBrains.Annotations;
-
-namespace StreamDb.Internal.Support
+﻿namespace StreamDb.Internal.Support
 {
     /// <summary>
     /// CRC32 checksum
@@ -10,7 +8,7 @@ namespace StreamDb.Internal.Support
         private const uint DefaultPolynomial = 0xedb88320;
         private const uint DefaultSeed = 0xffffffff;
 
-        [NotNull]private static readonly uint[] defaultTable;
+        private static readonly uint[] DefaultTable;
 
         static Crc32()
         {
@@ -22,7 +20,7 @@ namespace StreamDb.Internal.Support
                 createTable[i] = entry;
             }
 
-            defaultTable = createTable;
+            DefaultTable = createTable;
         }
 
         /// <summary>
@@ -32,11 +30,10 @@ namespace StreamDb.Internal.Support
         /// <returns></returns>
         public static uint Compute(byte[] buffer)
         {
-            if (buffer == null) return 0;
             var crc = DefaultSeed;
             foreach (var b in buffer)
             {
-                crc = (crc >> 8) ^ defaultTable[b ^ (crc & 0xff)];
+                crc = (crc >> 8) ^ DefaultTable[b ^ (crc & 0xff)];
             }
             return ~crc;
         }

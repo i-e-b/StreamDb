@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Support
 {
@@ -11,7 +10,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// Convert this instance to a byte stream
         /// </summary>
-        [NotNull]Stream Freeze();
+        Stream Freeze();
 
         /// <summary>
         /// Populate from a byte stream source

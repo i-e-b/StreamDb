@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using JetBrains.Annotations;
 
 namespace StreamDb
 {
@@ -64,12 +63,12 @@ namespace StreamDb
         /// <summary>
         /// Return all paths bound to a document that share a path prefix
         /// </summary>
-        [NotNull]IEnumerable<string> SearchPaths(string pathPrefix);
+        IEnumerable<string> SearchPaths(string pathPrefix);
 
         /// <summary>
         /// List all paths that match a document id
         /// </summary>
-        [NotNull]IEnumerable<string> ListPathsForDocument(Guid documentId);
+        IEnumerable<string> ListPathsForDocument(Guid documentId);
 
         /// <summary>
         /// Present a stream to read from a document, recovered by ID.

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using JetBrains.Annotations;
 using StreamDb.Internal.Support;
 
 namespace StreamDb.Internal.DbStructure
@@ -10,18 +9,17 @@ namespace StreamDb.Internal.DbStructure
     /// </summary>
     public class IndexPage : IStreamSerialisable
     {
-
-        const int EntryCount = 126; // 2+4+8+16+32+64
-        const int PackedSize = 3276; // (16+5+5) * 126
+        private const int EntryCount = 126; // 2+4+8+16+32+64
+        private const int PackedSize = 3276; // (16+5+5) * 126
         
         /// <summary> This is the implicit root index. It is not allowed as a real document ID </summary>
-        public static readonly Guid NeutralDocId = new Guid(new byte[] { 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127 });
+        public static readonly Guid NeutralDocId = new(new byte[] { 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127 });
         /// <summary> This is an ID that means 'no document'. It is not allowed as a real document ID. </summary>
         public static readonly Guid ZeroDocId = Guid.Empty;
 
 
-        [NotNull, ItemNotNull] private readonly VersionedLink[] _links;
-        [NotNull] private readonly Guid[] _docIds;
+        private readonly    VersionedLink[] _links;
+        private readonly Guid[]          _docIds;
 
         /*
 
@@ -44,9 +42,11 @@ namespace StreamDb.Internal.DbStructure
             _docIds = new Guid[EntryCount];
         }
 
-        const int SAME =  0;
-        const int LESS =  -1;
-        const int GREATER =  1;
+        // ReSharper disable InconsistentNaming
+        private const int SAME = 0;
+        private const int LESS = -1;
+        private const int GREATER = 1;
+        // ReSharper restore InconsistentNaming
 
         /// <summary>
         /// Try to add a new link to the index.

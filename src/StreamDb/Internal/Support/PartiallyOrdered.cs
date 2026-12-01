@@ -39,7 +39,7 @@ namespace StreamDb.Internal.Support
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
         /// <inheritdoc />
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             return (obj is PartiallyOrdered ordered) && (CompareTo(this, ordered) == 0);
         }

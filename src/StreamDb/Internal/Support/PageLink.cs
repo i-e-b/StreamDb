@@ -1,6 +1,4 @@
-﻿using JetBrains.Annotations;
-
-namespace StreamDb.Internal.Support
+﻿namespace StreamDb.Internal.Support
 {
     /// <summary>
     /// A versioned link to a page chain.
@@ -28,7 +26,7 @@ namespace StreamDb.Internal.Support
         /// <summary>
         /// Return a link that is disabled
         /// </summary>
-        [NotNull]public static PageLink InvalidLink()
+        public static PageLink InvalidLink()
         {
             return new PageLink { Version = new MonotonicByte(), PageId = -1 };
         }

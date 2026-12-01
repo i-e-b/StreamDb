@@ -2,14 +2,13 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using JetBrains.Annotations;
 
 namespace StreamDb.Tests.Helpers
 {
     public static class Extensions
     {
 
-        public static string ToHexString(this Stream s)
+        public static string ToHexString(this Stream? s)
         {
             if (s == null) return "<null>";
             s.Seek(0, SeekOrigin.Begin);
@@ -22,7 +21,7 @@ namespace StreamDb.Tests.Helpers
             return sb.ToString();
         }
 
-        public static string ToHexString(this byte[] b) {
+        public static string ToHexString(this byte[]? b) {
             if (b == null) return "<null>";
             var sb = new StringBuilder();
             for (int i = 0; i < b.Length; i++) {
@@ -31,32 +30,30 @@ namespace StreamDb.Tests.Helpers
             return sb.ToString();
         }
 
-        public static int RemainingLength(this Stream s) {
+        public static int RemainingLength(this Stream? s) {
             if (s == null) return 0;
             return (int)(s.Length - s.Position);
         }
 
-        public static Stream Rewind(this Stream s) {
+        public static Stream? Rewind(this Stream? s) {
             if (s == null) return null;
             s.Seek(0, SeekOrigin.Begin);
             return s;
         }
 
-        private static readonly Random rnd = new Random();  
+        private static readonly Random Rnd = new();
 
         /// <summary>
         /// Randomise the order of the supplied list.
         /// </summary>
-        public static IList<T> Shuffle<T>(this IList<T> list)  
+        public static IList<T>? Shuffle<T>(this IList<T>? list)
         {  
             if (list == null) return null;
             var n = list.Count;  
             while (n > 1) {  
                 n--;  
-                var k = rnd.Next(n + 1);  
-                var value = list[k];  
-                list[k] = list[n];  
-                list[n] = value;  
+                var k = Rnd.Next(n + 1);
+                (list[k], list[n]) = (list[n], list[k]);
             }
             return list;
         }

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using JetBrains.Annotations;
 using StreamDb.Internal.DbStructure;
 
 namespace StreamDb.Internal.Core
@@ -11,11 +10,11 @@ namespace StreamDb.Internal.Core
     /// </summary>
     public class SimplePageStream : Stream
     {
-        [NotNull]private readonly PageStorage _parent;
+        private readonly PageStorage _parent;
         private readonly int _endPageId;
 
         /// <summary>Pages loaded from the DB</summary>
-        [NotNull]private readonly List<BasicPage> _pageIdCache;
+        private readonly List<BasicPage> _pageIdCache;
 
         private long _length;
         private bool _cached;
@@ -23,7 +22,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Create a new data reader
         /// </summary>
-        public SimplePageStream([NotNull]PageStorage parent, int endPageId)
+        public SimplePageStream(PageStorage parent, int endPageId)
         {
             _cached = false;
             _parent = parent;

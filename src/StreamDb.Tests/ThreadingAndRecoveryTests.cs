@@ -5,9 +5,9 @@ using System.Linq;
 using System.Threading;
 using DispatchSharp;
 using NUnit.Framework;
-using StreamDb.Internal.Support;
 using StreamDb.Tests.Helpers;
 // ReSharper disable PossibleNullReferenceException
+#pragma warning disable CS8602 // Dereference of a possibly null reference.
 
 namespace StreamDb.Tests
 {
@@ -131,7 +131,7 @@ namespace StreamDb.Tests
             {
                 var subject = Database.TryConnect(ms);
 
-                var dispatcher = Dispatch<int>.CreateDefaultMultithreaded("MyTask", threadCount: 10);
+                var dispatcher = Dispatch<int>.CreateDefaultMultiThreaded("MyTask", threadCount: 10);
 
                 const int rounds = 50;
                 for (int i = 0; i < rounds; i++) dispatcher.AddWork(i);
@@ -180,7 +180,7 @@ namespace StreamDb.Tests
                 doc.Seek(0, SeekOrigin.Begin);
                 subject.WriteDocument("test/data-path/doc", doc);
 
-                var dispatcher = Dispatch<int>.CreateDefaultMultithreaded("MyTask", threadCount: 10);
+                var dispatcher = Dispatch<int>.CreateDefaultMultiThreaded("MyTask", threadCount: 10);
 
                 for (int i = 0; i < 500; i++) dispatcher.AddWork(i);
 
@@ -201,7 +201,7 @@ namespace StreamDb.Tests
         public class IEDP {
             public delegate int GetNextPage();
 
-            private volatile GetNextPage _pageDelegate;
+            private volatile GetNextPage? _pageDelegate;
 
             public IEDP()
             {
@@ -210,7 +210,7 @@ namespace StreamDb.Tests
             }
 
             public int TryGetNextPage() {
-                GetNextPage act = null;
+                GetNextPage? act = null;
 
                 while (act == null) {
                     act = Interlocked.Exchange(ref _pageDelegate, null);
@@ -218,7 +218,7 @@ namespace StreamDb.Tests
                 try {
                     return act();
                 } finally {
-                    var old = Interlocked.Exchange(ref _pageDelegate, act);
+                    var old = Interlocked.Exchange(ref _pageDelegate!, act);
                     if (old != null) throw new Exception("Interlock failed in IEDP");
                 }
             }
@@ -237,7 +237,7 @@ namespace StreamDb.Tests
             var subject = new IEDP();
             var switches = new bool[500];
 
-            var dispatcher = Dispatch<int>.CreateDefaultMultithreaded($"TEST: {nameof(interlock_exchange_delegate_pointer)}", threadCount: 10);
+            var dispatcher = Dispatch<int>.CreateDefaultMultiThreaded($"TEST: {nameof(interlock_exchange_delegate_pointer)}", threadCount: 10);
             for (int i = 0; i < 500; i++) dispatcher.AddWork(i);
 
             dispatcher.AddConsumer(i=>{
@@ -263,7 +263,7 @@ namespace StreamDb.Tests
         /// <summary>
         /// Makes a stream with 10kb of random data
         /// </summary>
-        private static Stream MakeTestDocument()
+        private static Stream? MakeTestDocument()
         {
             var ms = new MemoryStream();
             var rnd= new Random();

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using JetBrains.Annotations;
 using StreamDb.Internal.DbStructure;
 using StreamDb.Internal.Support;
 
@@ -19,12 +18,12 @@ namespace StreamDb.Internal.Core
     /// Unlike the PageTable, this handles its free page list directly and internally. The main index and path lookup are normal documents with no special position.
     /// </summary>
     public class PageStorage {
-        [NotNull] private readonly Stream _fs;
-        [NotNull] private readonly object _fslock = new object();
+        private readonly    Stream _fs;
+        private readonly object _fsLock = new();
 
         // ReSharper disable InconsistentNaming
         /// <summary> A magic number we use to recognise our database format </summary>
-        [NotNull] public static readonly byte[] HEADER_MAGIC = { 0x55, 0xAA, 0xFE, 0xED, 0xFA, 0xCE, 0xDA, 0x7A };
+        public static readonly byte[] HEADER_MAGIC = { 0x55, 0xAA, 0xFE, 0xED, 0xFA, 0xCE, 0xDA, 0x7A };
 
         private const int MAGIC_SIZE = 8;
 
@@ -36,7 +35,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Create a new page storage over a stream
         /// </summary>
-        public PageStorage([NotNull]Stream fs)
+        public PageStorage(Stream fs)
         {
             _fs = fs;
             if (!fs.CanRead) throw new Exception("Database stream must be readable");
@@ -61,7 +60,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Prepare a database for use
         /// </summary>
-        public static void InitialiseDb([NotNull]Stream fs)
+        public static void InitialiseDb(Stream fs)
         {
             if (!fs.CanWrite) throw new Exception("Tried to initialise a read-only stream");
 
@@ -140,7 +139,7 @@ namespace StreamDb.Internal.Core
             if (block == null) throw new Exception("Requested free pages for a null block");
             if (block.Length < 1) return;
 
-            lock (_fslock) {
+            lock (_fsLock) {
                 // Exhaust the free page list to fill our block.
                 // If we run out of free pages, allocate the rest at the end of the stream
                 var stopIdx = ReassignReleasedPages(block);
@@ -160,8 +159,7 @@ namespace StreamDb.Internal.Core
             // walk down the chain
             while (currentPage != null)
             {
-                if (pagesSeen.Contains(currentPage.PageId)) throw new Exception($"Loop in chain {endPageId} at ID = {currentPage.PageId}");
-                pagesSeen.Add(currentPage.PageId);
+                if (!pagesSeen.Add(currentPage.PageId)) throw new Exception($"Loop in chain {endPageId} at ID = {currentPage.PageId}");
 
                 ReleaseSinglePage(currentPage.PageId);
                 currentPage = GetRawPage(currentPage.PrevPageId);
@@ -175,7 +173,7 @@ namespace StreamDb.Internal.Core
         {
             if (pageId < 0) return null;
             var result = new BasicPage(pageId);
-            lock (_fslock)
+            lock (_fsLock)
             {
                 _fs.Seek(HEADER_SIZE + (pageId * BasicPage.PageRawSize), SeekOrigin.Begin);
                 result.Defrost(_fs);
@@ -194,7 +192,7 @@ namespace StreamDb.Internal.Core
             var pageId = page.PageId;
             page.UpdateCRC();
 
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var ms = new MemoryStream(BasicPage.PageRawSize);
                 page.Freeze().CopyTo(ms);
@@ -217,7 +215,7 @@ namespace StreamDb.Internal.Core
         /// <param name="expiredPageId">an expired version of the document, or `-1` if no versions have expired</param>
         public void BindIndex(Guid documentId, int newPageId, out int expiredPageId)
         {
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var indexLink = GetIndexPageLink();
                 if (!indexLink.TryGetLink(0, out var indexTopPageId))
@@ -290,7 +288,7 @@ namespace StreamDb.Internal.Core
         /// </summary>
         public void UnbindIndex(Guid documentId)
         {
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var indexLink = GetIndexPageLink();
                 if (!indexLink.TryGetLink(0, out var indexTopPageId)) {
@@ -362,7 +360,7 @@ namespace StreamDb.Internal.Core
             if (string.IsNullOrEmpty(path)) throw new Exception("Path must not be null or empty");
             _pathLookupCache = null;
 
-            lock (_fslock)
+            lock (_fsLock)
             {
                 // Read current path document (if it exists)
                 var pathLink = GetPathLookupLink();
@@ -405,7 +403,7 @@ namespace StreamDb.Internal.Core
         /// Return all paths currently bound for the given document ID.
         /// If no paths are bound, an empty enumeration is given.
         /// </summary>
-        [NotNull]public IEnumerable<string> GetPathsForDocument(Guid documentId)
+        public IEnumerable<string> GetPathsForDocument(Guid documentId)
         {
             var pathIndex = GetPathLookupIndex();
 
@@ -417,7 +415,7 @@ namespace StreamDb.Internal.Core
         /// The prefix should not be null or empty.
         /// If no paths are bound, an empty enumeration is given.
         /// </summary>
-        [NotNull]public IEnumerable<string> SearchPaths(string pathPrefix)
+        public IEnumerable<string> SearchPaths(string pathPrefix)
         {
             var pathIndex = GetPathLookupIndex();
 
@@ -431,7 +429,7 @@ namespace StreamDb.Internal.Core
         public void UnbindPath(string exactPath)
         {
             _pathLookupCache = null;
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var pathLink = GetPathLookupLink();
                 var pathIndex = new ReverseTrie<SerialGuid>();
@@ -459,12 +457,12 @@ namespace StreamDb.Internal.Core
 
 
 
-        [NotNull]private ReverseTrie<SerialGuid> GetPathLookupIndex()
+        private ReverseTrie<SerialGuid> GetPathLookupIndex()
         {
             var pathIndex = _pathLookupCache;
             if (pathIndex != null) return pathIndex;
 
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var pathLink = GetPathLookupLink();
                 pathIndex = new ReverseTrie<SerialGuid>();
@@ -478,7 +476,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Write a stream to a known set of page IDs
         /// </summary>
-        private int WriteStreamInternal([NotNull]Stream dataStream, int pagesRequired, [NotNull]int[] pages)
+        private int WriteStreamInternal(Stream dataStream, int pagesRequired, int[] pages)
         {
             var prev = -1;
             for (int i = 0; i < pagesRequired; i++)
@@ -498,7 +496,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Allocate pages to a block without checking the free page list
         /// </summary>
-        private void DirectlyAllocatePages([NotNull]int[] block, int startIdx)
+        private void DirectlyAllocatePages(int[] block, int startIdx)
         {
             for (int i = startIdx; i < block.Length; i++)
             {
@@ -511,7 +509,7 @@ namespace StreamDb.Internal.Core
         /// <summary>
         /// Recover pages from the free list. Returns the last index that couldn't be filled (array length if everything was filled)
         /// </summary>
-        private int ReassignReleasedPages([NotNull]int[] block)
+        private int ReassignReleasedPages(int[] block)
         {
             var hasList = GetFreeListLink().TryGetLink(0, out var topPageId);
             if (!hasList) return 0;
@@ -570,7 +568,7 @@ namespace StreamDb.Internal.Core
         {
             // Note: if we need to extend the free list, we should use the last page in the current list.
             // So, we can't assume pages are full based on prevPageId value.
-            lock (_fslock)
+            lock (_fsLock)
             {
                 var freeLink = GetFreeListLink();
                 var hasList = freeLink.TryGetLink(0, out var topPageId);
@@ -622,30 +620,30 @@ namespace StreamDb.Internal.Core
             }
         }
 
-        [NotNull]private VersionedLink GetIndexPageLink() { return GetLink(0); }
+        private VersionedLink GetIndexPageLink() { return GetLink(0); }
         private void SetIndexPageLink(VersionedLink value) { SetLink(0, value); }
         
-        [NotNull]private VersionedLink GetPathLookupLink() { return GetLink(1); }
+        private VersionedLink GetPathLookupLink() { return GetLink(1); }
         private void SetPathLookupLink(VersionedLink value) { SetLink(1, value); }
 
-        [NotNull]private VersionedLink GetFreeListLink() { return GetLink(2); }
+        private VersionedLink GetFreeListLink() { return GetLink(2); }
         private void SetFreeListLink(VersionedLink value) { SetLink(2, value); }
 
         private void SetLink(int headOffset, VersionedLink value)
         {
             if (value == null) throw new Exception("Attempted to set invalid header link");
             var strm = value.Freeze();
-            lock (_fslock)
+            lock (_fsLock)
             {
                 _fs.Seek(MAGIC_SIZE + (VersionedLink.ByteSize * headOffset), SeekOrigin.Begin);
                 strm.CopyTo(_fs);
             }
         }
 
-        [NotNull]private VersionedLink GetLink(int headOffset)
+        private VersionedLink GetLink(int headOffset)
         {
             var result = new VersionedLink();
-            lock (_fslock)
+            lock (_fsLock)
             {
                 _fs.Seek(MAGIC_SIZE + (VersionedLink.ByteSize * headOffset), SeekOrigin.Begin);
                 result.Defrost(_fs);

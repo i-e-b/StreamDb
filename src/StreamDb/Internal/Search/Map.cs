@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Search
 {
@@ -10,34 +9,30 @@ namespace StreamDb.Internal.Search
     /// </summary>
     public class Map<TIdx, TVal> where TIdx : struct
     {
-        [NotNull] private readonly Dictionary<TIdx, TVal> _data;
-        private readonly Func<TVal>? _generator;
+        private readonly Dictionary<TIdx, TVal?> _data;
+        private readonly Func<TVal>?             _generator;
 
         /// <summary>
         /// Get value by index
         /// </summary>
-        public TVal this[TIdx index]
+        public TVal? this[TIdx index]
         {
             get
             {
-                if (_data.ContainsKey(index)) return _data[index];
+                if (_data.TryGetValue(index, out var item)) return item;
                 if (_generator != null) {
                     _data.Add(index, _generator());
                     return _data[index];
                 }
                 return default!;
             }
-            set
-            {
-                if (_data.ContainsKey(index)) _data[index] = value;
-                else _data.Add(index, value);
-            }
+            set => _data[index] = value;
         }
 
         /// <summary>
         /// Get known keys
         /// </summary>
-        [NotNull]public IEnumerable<TIdx> Keys() => _data.Keys ?? throw new Exception("Map keys entry was invalid");
+        public IEnumerable<TIdx> Keys() => _data.Keys ?? throw new Exception("Map keys entry was invalid");
         /// <summary>
         /// True if the index is stored
         /// </summary>
@@ -56,18 +51,18 @@ namespace StreamDb.Internal.Search
         /// Return all values
         /// </summary>
         /// <returns></returns>
-        [NotNull]public IEnumerable<KeyValuePair<TIdx, TVal>> All() => _data.Select(a=>a);
+        public IEnumerable<KeyValuePair<TIdx, TVal?>> All() => _data.Select(a=>a);
 
         /// <summary>
         /// Create a new map without a value generator
         /// </summary>
-        public Map() { _data = new Dictionary<TIdx, TVal>(); }
+        public Map() { _data = new Dictionary<TIdx, TVal?>(); }
         /// <summary>
         /// Create a new map with a generator for default values
         /// </summary>
         /// <param name="generator"></param>
         public Map(Func<TVal> generator) {
-            _data = new Dictionary<TIdx, TVal>();
+            _data = new Dictionary<TIdx, TVal?>();
             _generator=generator;
         }
 

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using JetBrains.Annotations;
 
 namespace StreamDb.Internal.Support
 {
@@ -11,7 +10,7 @@ namespace StreamDb.Internal.Support
     /// </summary>
     public class Substream : Stream
     {
-        [NotNull]private readonly Stream _parent;
+        private readonly Stream _parent;
         private readonly long _length;
         private readonly long _endPosition;
         private readonly long _startPosition;
@@ -93,8 +92,8 @@ namespace StreamDb.Internal.Support
         /// <inheritdoc />
         public override long Position
         {
-            get { return _parent.Position - _startPosition; }
-            set { _parent.Position = value + _startPosition; }
+            get => _parent.Position - _startPosition;
+            set => _parent.Position = value + _startPosition;
         }
 
         /// <summary>
